@@ -99,20 +99,22 @@ $(document).ready(function() {
         let processedRegions = [];
         
         // First, identify URLs - we need to mark them to avoid conflicts with mentions inside URLs
-        const urlRegex = /(https?:\/\/[^\s]+)/g;
+        // Angle brackets and double quotes are not part of a URL (e.g. "<https://example.com>")
+        const urlRegex = /(https?:\/\/[^\s<>"]+)/g;
         let match;
         
         while ((match = urlRegex.exec(line)) !== null) {
             const url = match[0];
             const start = match.index;
             const end = start + url.length;
+            const safeUrl = escapeHTML(url);
             
             processedRegions.push({
                 start: start,
                 end: end,
                 type: 'url',
                 content: url,
-                html: `<a href="${url}" target="_blank">${url}</a>`
+                html: `<a href="${safeUrl}" target="_blank">${safeUrl}</a>`
             });
         }
         
@@ -195,8 +197,8 @@ $(document).ready(function() {
         // Rebuild the string with all replacements
         lastIndex = 0;
         for (const region of processedRegions) {
-            // Add text before this region
-            parts.push(line.substring(lastIndex, region.start));
+            // Add text before this region (escaped, so characters like < > & are shown literally)
+            parts.push(escapeHTML(line.substring(lastIndex, region.start)));
             
             // Add the formatted HTML for this region
             parts.push(region.html);
@@ -204,8 +206,8 @@ $(document).ready(function() {
             lastIndex = region.end;
         }
         
-        // Add remaining text
-        parts.push(line.substring(lastIndex));
+        // Add remaining text (escaped)
+        parts.push(escapeHTML(line.substring(lastIndex)));
         
         // Join all parts back together
         return parts.join('');
